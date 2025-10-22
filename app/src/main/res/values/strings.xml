@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">OfflineCamVoice</string>
+    <string name="accessibility_service_description">Launch app on Volume Up</string>
+</resources>
