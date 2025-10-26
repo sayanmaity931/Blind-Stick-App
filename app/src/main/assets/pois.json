@@ -1,0 +1,12 @@
+[
+  {"name": "Howrah Station", "type": "train_station", "lat": 22.5858, "lon": 88.3436},
+  {"name": "Howrah Bridge", "type": "bridge", "lat": 22.5850, "lon": 88.3428},
+  {"name": "Kolkata Railway Station", "type": "train_station", "lat": 22.5675, "lon": 88.3636},
+  {"name": "Victoria Memorial", "type": "monument", "lat": 22.5448, "lon": 88.3425},
+  {"name": "Indian Museum", "type": "museum", "lat": 22.5587, "lon": 88.3510},
+  {"name": "Netaji Bhawan", "type": "museum", "lat": 22.5353, "lon": 88.3533},
+  {"name": "Park Street", "type": "area", "lat": 22.5517, "lon": 88.3515},
+  {"name": "New Market", "type": "market", "lat": 22.5560, "lon": 88.3512},
+  {"name": "Eden Gardens", "type": "stadium", "lat": 22.5648, "lon": 88.3433},
+  {"name": "Science City", "type": "museum", "lat": 22.5415, "lon": 88.3884}
+]

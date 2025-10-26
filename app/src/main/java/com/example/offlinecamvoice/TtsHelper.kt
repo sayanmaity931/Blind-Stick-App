@@ -13,13 +13,11 @@ import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 
 class TtsHelper(private val context: Context) {
-    @Volatile
-    private var tts: TextToSpeech? = null
+    @Volatile private var tts: TextToSpeech? = null
     private val listeners = CopyOnWriteArrayList<(Boolean) -> Unit>()
     private val _isSpeaking = MutableStateFlow(false)
     val isSpeaking = _isSpeaking.asStateFlow()
 
-    // Queue for pending speaks
     private val pendingSpeaks = mutableListOf<Pair<String, Boolean>>()
     private var isInitialized = false
 
@@ -28,12 +26,7 @@ class TtsHelper(private val context: Context) {
     }
 
     private fun initTts() {
-        try {
-            tts?.stop()
-            tts?.shutdown()
-        } catch (e: Exception) {
-            Log.w("TtsHelper", "shutdown during init: ${e.message}")
-        }
+        try { tts?.stop(); tts?.shutdown() } catch (e: Exception) { /* ignore */ }
         tts = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 try {
@@ -44,52 +37,47 @@ class TtsHelper(private val context: Context) {
                         override fun onStart(utteranceId: String?) {
                             _isSpeaking.tryEmit(true)
                             listeners.forEach { it(true) }
-                            Log.d("TtsHelper", "TTS started speaking: $utteranceId")
+                            Log.d("TtsHelper", "onStart $utteranceId")
                         }
-
                         override fun onDone(utteranceId: String?) {
                             _isSpeaking.tryEmit(false)
                             listeners.forEach { it(false) }
-                            Log.d("TtsHelper", "TTS finished speaking: $utteranceId")
+                            Log.d("TtsHelper", "onDone $utteranceId")
                         }
-
                         override fun onError(utteranceId: String?) {
                             _isSpeaking.tryEmit(false)
                             listeners.forEach { it(false) }
-                            Log.e("TtsHelper", "TTS error for utterance: $utteranceId")
+                            Log.e("TtsHelper", "TTS error $utteranceId")
                         }
                     })
                     isInitialized = true
                     flushPendingSpeaks()
-                    Log.d("TtsHelper", "TTS initialized successfully")
                 } catch (e: Exception) {
+                    Log.e("TtsHelper", "Setup failed ${e.message}")
                     isInitialized = false
-                    Log.e("TtsHelper", "TTS setup failed: ${e.message}")
                 }
             } else {
                 isInitialized = false
-                Log.e("TtsHelper", "TTS initialization failed with status: $status")
+                Log.e("TtsHelper", "TTS init failed status=$status")
             }
         }
     }
 
     fun speak(text: String, flush: Boolean = false) {
         if (!isInitialized || tts == null) {
-            Log.d("TtsHelper", "TTS not initialized, queuing: $text (flush=$flush)")
             pendingSpeaks.add(text to flush)
+            Log.d("TtsHelper", "Queued TTS: $text")
             return
         }
-
         val utteranceId = UUID.randomUUID().toString()
         try {
             val params = Bundle()
             val mode = if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
             tts?.speak(text, mode, params, utteranceId)
-            Log.d("TtsHelper", "Speaking: $text (utteranceId=$utteranceId, flush=$flush)")
+            Log.d("TtsHelper", "TTS speak: $text ($utteranceId)")
         } catch (e: Exception) {
             Log.e("TtsHelper", "Speak failed: ${e.message}")
             if (e is DeadObjectException || e.cause is DeadObjectException) {
-                Log.w("TtsHelper", "DeadObjectException, reinitializing TTS")
                 isInitialized = false
                 pendingSpeaks.add(text to flush)
                 initTts()
@@ -98,40 +86,26 @@ class TtsHelper(private val context: Context) {
     }
 
     private fun flushPendingSpeaks() {
-        if (!isInitialized || tts == null) {
-            Log.d("TtsHelper", "Cannot flush pending speaks, TTS not initialized")
-            return
-        }
-        val pending = pendingSpeaks.toList() // Copy to avoid concurrent modification
+        val pending = pendingSpeaks.toList()
         pendingSpeaks.clear()
-        for ((text, flush) in pending) {
-            speak(text, flush)
-        }
-        Log.d("TtsHelper", "Flushed ${pending.size} pending speaks")
+        for ((t, f) in pending) speak(t, f)
     }
 
     fun shutdown() {
-        try {
-            tts?.stop()
-            tts?.shutdown()
-            Log.d("TtsHelper", "TTS shutdown successfully")
-        } catch (e: Exception) {
-            Log.w("TtsHelper", "Shutdown exception: ${e.message}")
-        } finally {
-            tts = null
-            isInitialized = false
-            pendingSpeaks.clear()
-        }
+        try { tts?.stop(); tts?.shutdown() } catch (e: Exception) { /* ignore */ }
+        tts = null
+        isInitialized = false
+        pendingSpeaks.clear()
     }
 
     fun addOnSpeakingChangedListener(listener: (Boolean) -> Unit) {
         listeners.add(listener)
-        Log.d("TtsHelper", "Added speaking changed listener")
     }
-
     fun removeOnSpeakingChangedListener(listener: (Boolean) -> Unit) {
         listeners.remove(listener)
-        Log.d("TtsHelper", "Removed speaking changed listener")
     }
 
+    fun setSpeechRate(rate: Float) {
+        try { tts?.setSpeechRate(rate) } catch (e: Exception) { /* ignore */ }
+    }
 }

@@ -3,6 +3,7 @@ package com.example.offlinecamvoice
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -13,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 
+@SuppressLint("AccessibilityPolicy")
 class LaunchOnVolumeUpService : AccessibilityService() {
 
     private val TAG = "LaunchOnVolUpSvc"
